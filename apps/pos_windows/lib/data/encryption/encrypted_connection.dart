@@ -37,11 +37,43 @@ final class KeyMissing implements Exception {
       'computer\'s credential store. Restore it with the recovery key';
 }
 
-/// The key does not open the database.
+/// The key does not open the database (or the file is not a database at all:
+/// SQLite cannot tell the two apart).
 final class WrongDatabaseKey implements Exception {
+  WrongDatabaseKey([this.detail]);
+
+  final String? detail;
+
   @override
-  String toString() => 'WrongDatabaseKey: the key does not open this database';
+  String toString() =>
+      'WrongDatabaseKey: the key does not open this database'
+      '${detail == null ? '' : ' ($detail)'}';
 }
+
+/// The database could not be read for a reason other than the key.
+final class DatabaseUnreadable implements Exception {
+  DatabaseUnreadable([this.detail]);
+
+  final String? detail;
+
+  @override
+  String toString() =>
+      'DatabaseUnreadable: the database could not be read'
+      '${detail == null ? '' : ' ($detail)'}';
+}
+
+/// SQLite's code and message only. `SqliteException.toString()` also prints the
+/// failing statement, and `PRAGMA key` and `ATTACH ... KEY` hold the key.
+String describeSqlite(SqliteException e) =>
+    'SQLite ${e.extendedResultCode}: ${e.message}';
+
+/// SQLite's "file is not a database": what a wrong key looks like.
+const int _notADatabase = 26;
+
+/// What to throw when SQLite refuses to open or read a keyed database.
+Exception openFailure(SqliteException e) => e.resultCode == _notADatabase
+    ? WrongDatabaseKey(describeSqlite(e))
+    : DatabaseUnreadable(describeSqlite(e));
 
 /// The SQLite file header of an unencrypted database.
 const String _plainHeader = 'SQLite format 3\u0000';
@@ -85,14 +117,15 @@ String _keyPragma(Uint8List key) =>
     'PRAGMA key = "x\'${RecoveryKey.hex(key)}\'"';
 
 /// Sets the key on an open connection, checks the build is SQLCipher and that
-/// the key opens the file. Throws [EncryptionUnavailable] or [WrongDatabaseKey].
+/// the key opens the file. Throws [EncryptionUnavailable], [WrongDatabaseKey]
+/// or [DatabaseUnreadable]; none of them carries the key.
 void applyKey(CommonDatabase db, Uint8List key) {
-  db.execute(_keyPragma(key));
-  requireCipher(_cipherVersion(db));
   try {
+    db.execute(_keyPragma(key));
+    requireCipher(_cipherVersion(db));
     db.select('SELECT count(*) FROM sqlite_master');
-  } on SqliteException {
-    throw WrongDatabaseKey();
+  } on SqliteException catch (e) {
+    throw openFailure(e);
   }
 }
 
@@ -125,6 +158,8 @@ void encryptPlainDatabase(String path, Uint8List key) {
     plain.select("SELECT sqlcipher_export('encrypted')");
     plain.execute('PRAGMA encrypted.user_version = $version');
     plain.execute('DETACH DATABASE encrypted');
+  } on SqliteException catch (e) {
+    throw DatabaseUnreadable(describeSqlite(e));
   } finally {
     plain.close();
   }
@@ -146,8 +181,8 @@ void encryptPlainDatabase(String path, Uint8List key) {
 Uint8List _createKey(Random? random) => newDatabaseKey(random);
 
 /// Opens the encrypted database file, making the key (and the file) on first
-/// launch. Throws [EncryptionUnavailable], [KeyMissing] or [WrongDatabaseKey]
-/// before any app code runs, so the start-up error page can say what is wrong.
+/// launch. Throws [EncryptionUnavailable], [KeyMissing], [WrongDatabaseKey] or
+/// [DatabaseUnreadable] before any app code runs, so the start-up error page can say what is wrong.
 Future<QueryExecutor> openEncryptedDatabase(
   File file,
   KeyStore keys, {
@@ -155,6 +190,7 @@ Future<QueryExecutor> openEncryptedDatabase(
   bool inBackground = true,
 }) async {
   var key = await keys.read();
+  final keyWasSaved = key != null;
   final exists = file.existsSync() && file.lengthSync() > 0;
   if (exists && isPlainDatabase(file)) {
     // A plain-text database from an earlier development build.
@@ -172,9 +208,16 @@ Future<QueryExecutor> openEncryptedDatabase(
     await keys.write(key);
   }
   // Check on this isolate that the build is SQLCipher and the key opens the file.
+  final context =
+      'key ${keyWasSaved ? 'saved earlier' : 'made just now'}, '
+      'database file ${file.existsSync() ? file.lengthSync() : 0} bytes';
   final probe = sqlite3.open(file.path);
   try {
     applyKey(probe, key);
+  } on WrongDatabaseKey catch (e) {
+    throw WrongDatabaseKey('${e.detail}; $context');
+  } on DatabaseUnreadable catch (e) {
+    throw DatabaseUnreadable('${e.detail}; $context');
   } finally {
     probe.close();
   }

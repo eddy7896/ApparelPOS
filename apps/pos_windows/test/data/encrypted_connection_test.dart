@@ -145,6 +145,50 @@ void main() {
     });
   });
 
+  group('what a failure says (support has only the screen to go on)', () {
+    test(
+      'a wrong key names the SQLite code, the key source and the size',
+      () async {
+        final db = await open(MemoryKeyStore());
+        await addStyle(db);
+        await db.close();
+        final wrong = newDatabaseKey(Random(1));
+        final error = await open(MemoryKeyStore(wrong))
+            .then<Object>((_) => 'opened', onError: (Object e) => e);
+        expect(error, isA<WrongDatabaseKey>());
+        expect('$error', contains('SQLite 26'));
+        expect('$error', contains('key saved earlier'));
+        expect('$error', contains('database file ${file.lengthSync()} bytes'));
+        expect(
+          '$error'.toLowerCase(),
+          isNot(contains(RecoveryKey.hex(wrong).toLowerCase())),
+        );
+      },
+    );
+
+    test('an SQLite error is described without its statement, which can hold the key', () {
+      final hex = 'ab' * 32;
+      final text = describeSqlite(
+        raw.SqliteException(
+          extendedResultCode: 1,
+          message: 'boom',
+          causingStatement: 'PRAGMA key = "x\'$hex\'"',
+        ),
+      );
+      expect(text, 'SQLite 1: boom');
+    });
+
+    test('only "not a database" means the key is wrong', () {
+      Exception failure(int code) => openFailure(
+        raw.SqliteException(extendedResultCode: code, message: 'm'),
+      );
+      expect(failure(26), isA<WrongDatabaseKey>());
+      expect(failure(5), isA<DatabaseUnreadable>());
+      expect(failure(522), isA<DatabaseUnreadable>());
+      expect('${failure(522)}', contains('SQLite 522: m'));
+    });
+  });
+
   group('the key goes missing', () {
     test('an existing database is not replaced by a new one; the file is untouched', () async {
       final db = await open(MemoryKeyStore());

@@ -107,7 +107,7 @@ class NativeBackupController implements BackupController {
     BackupTooNew() => RestoreOutcome.tooNew,
     RestoreKeyMismatch() => RestoreOutcome.keyMismatch,
     RestoreKeyRequired() => RestoreOutcome.keyRequired,
-    BackupFailed() => RestoreOutcome.damaged,
+    BackupFailed() || DatabaseUnreadable() => RestoreOutcome.damaged,
     _ => RestoreOutcome.failed,
   };
 

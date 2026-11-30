@@ -35,6 +35,7 @@ Future<void> main() async {
   } on Object catch (error) {
     // Show the problem instead of a blank window.
     runApp(StartupFailedApp(error: error));
+    await recordStartup(error);
   }
 }
 
@@ -84,6 +85,7 @@ Future<void> _start() async {
     ),
   );
   await session.start();
+  await recordStartup(null);
   // The start-up backup (if one is due and places are chosen); never throws.
   unawaited(backup?.backupIfDue());
 }
