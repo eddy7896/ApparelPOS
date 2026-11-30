@@ -5,7 +5,7 @@
 // `VACUUM INTO` while the app runs (SQLCipher keeps the same key), checked by
 // opening it with the key, then copied to each place under a temporary name and
 // checked again before it gets its final name. Opening a backup needs the key:
-// on this computer it is in the credential store, on a new one it is the
+// on this computer it is in the key store, on a new one it is the
 // recovery key the owner wrote down (ADR-0003 point 10).
 //
 // If one place is unavailable (a USB drive not plugged in) the other still gets

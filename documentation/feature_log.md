@@ -32,7 +32,7 @@ Pull request `#12` is https://github.com/eddy7896/ApparelPOS/pull/12. All are me
 | P2-7a | Daily report rules (India day, profit, top styles) | #26 | 2026-11-21 |
 | P2-7b | Daily report figures, checked against the daybook | #27 | 2026-11-21 |
 | P2-7c | The owner's daily report screen | #28 | 2026-11-21 |
-| P3-1 | Encrypted database, key in the Windows credential store, recovery key | #29 | 2026-11-21 |
+| P3-1 | Encrypted database, key in a protected store, recovery key | #29 | 2026-11-21 |
 | P3-2a | Backup rules (names, keep 60, when due) | #30 | 2026-11-21 |
 | P3-2b | Backup service and restore to a clean machine | #31 | 2026-11-21 |
 | P3-2c | Backup and restore screens, first-launch restore, automatic backups | #32 | 2026-11-21 |

@@ -6,6 +6,15 @@ All notable changes to Apparel PoS. The format follows [Keep a Changelog](https:
 
 Planned next: Release 2 (sync, cloud, owner mobile app).
 
+### Fixed
+- When the database cannot be opened, the error now shows SQLite's own code and message, whether the key was saved earlier or made just now, and the file's size. `Wrong key` is now said only when SQLite says the file is not readable with it; other failures say the database could not be read.
+- A failure while setting the key could have put the key in the error text. Errors now never include the SQL statement.
+- Only one copy of the app can run at a time. Two copies starting together on the first launch could each have made a different database key.
+- A key file that Windows cannot read is no longer lost: the app keeps it. A new key is also read back before anything is encrypted with it.
+- The start-up error screen can now move the old data and key aside (nothing is deleted), so the app starts fresh and a backup can be restored.
+- The documents now say correctly where the key is kept: an encrypted file in the app's data folder, not Windows Credential Manager.
+- The installer test now starts the installed app twice and fails unless it opens its encrypted database both times. Before, it passed even when the app showed its error screen.
+
 ## [1.0.0] - 2026-11-23
 
 **Release 1, the Windows counter app, is complete**: everything in 0.9.0 plus GST (switched off), reports for the CA, and the test data below. The owner chose to call it 1.0.0 now.

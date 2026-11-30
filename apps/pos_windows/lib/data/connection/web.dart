@@ -19,6 +19,12 @@ Future<AppDatabase> openAppDatabase() async {
   return AppDatabase(WasmDatabase.inMemory(sqlite3));
 }
 
+/// Nothing is kept in the browser, so there is nothing to set aside.
+Future<String> Function()? get setAsideOldData => null;
+
+/// The browser preview has no data folder for a start-up report.
+Future<void> recordStartup(Object? error) async {}
+
 /// The browser preview keeps nothing, so there is nothing to back up.
 Future<BackupController?> openBackupController(
   AppDatabase db,

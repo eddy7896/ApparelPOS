@@ -13,6 +13,22 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     CreateAndAttachConsole();
   }
 
+  // One running copy per Windows session. Two copies starting together on a
+  // first launch could each make a database key, leaving the saved key unable
+  // to open the database. The handle is released when the process ends.
+  ::CreateMutexW(nullptr, FALSE, L"Local\\ApparelPoS-SingleInstance");
+  if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+    HWND running =
+        ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Apparel PoS");
+    if (running != nullptr) {
+      if (::IsIconic(running)) {
+        ::ShowWindow(running, SW_RESTORE);
+      }
+      ::SetForegroundWindow(running);
+    }
+    return EXIT_SUCCESS;
+  }
+
   // Initialize COM, so that it is available for use in the library and/or
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
