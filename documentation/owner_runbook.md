@@ -9,10 +9,10 @@ Written for the shop owner, not for a programmer. Short steps, plain words. The 
 - **Bills are never edited.** A mistake is put right with a return, a credit note or a new bill. This is on purpose: it keeps the money honest.
 - **Cashiers never see cost prices, profit or reports.** Only the manager and the owner do.
 - Sign-in: a **cashier** picks their name and types a **6-digit PIN**. A **manager or owner** picks their name and types a **password of at least 10 characters**. Five wrong tries lock that person for 5 minutes (then 10, 20 and so on, up to an hour). The screen locks itself after **5 minutes** without use, and Ctrl+L locks it at once.
-- The shop's data lives in `%APPDATA%\Apparel PoS\Apparel PoS` on the laptop, and the key to open it in the Windows credential store. **Uninstalling the app keeps both.**
+- The shop's data lives in `%APPDATA%\Apparel PoS\Apparel PoS` on the laptop, together with the key file that opens it. The key file is locked to your Windows user, so **copying this folder to another computer does not work: use a backup.** **Uninstalling the app keeps both.**
 
 ## 2. Installing
-1. On the release page (https://github.com/eddy7896/ApparelPOS/releases) download `ApparelPoS-Setup-<version>.exe`. (No release has been made yet; the owner makes the first one.)
+1. On the release page (https://github.com/eddy7896/ApparelPOS/releases) download `ApparelPoS-Setup-<version>.exe`. Do not use 1.0.0: it failed to start on the first real Windows machine it was tried on (use a later version).
 2. Double-click it. It installs for your Windows user only and does not ask for an administrator password.
 3. Windows will probably say **"Windows protected your PC"**, because the app is not signed with a paid certificate yet. Click **More info**, then **Run anyway**. This is expected once. (check: the wording on your Windows)
 4. Let it put a shortcut on the desktop. Start **Apparel PoS**.
@@ -85,7 +85,8 @@ GST is **off**. Your CA must confirm every rule (rate, whether prices include ta
 | Power cut while billing | A bill is saved only when **Complete bill** is pressed. A bill not completed is gone, a completed one is safe. Scan the garments again. |
 | The yellow bar says no backup today | Plug in the USB drive, open **Backups**, press **Back up now**. |
 | **The laptop broke or was stolen** | See "A new laptop" below. |
-| The app says the database cannot be opened | Do not delete anything. Restore from the latest backup (below), or call the programmer. |
+| The app says **The app could not start** | **Do not delete anything.** Close the window and open the app again. If it happens again, photograph the message and call the programmer. If you have a backup **and** your recovery key, you can press **Start again, keeping the old data aside**: the old data is moved to a folder inside the data folder, the app starts empty, and you then restore the backup as for a new laptop (below). |
+| Opening the app a second time does nothing | Only one copy runs at a time. Look for the window that is already open. |
 
 **A new laptop (or after Windows is reinstalled)**
 1. Install Apparel PoS (section 2). On the first screen choose **This is a new computer: restore from a backup** (the link under the owner form).

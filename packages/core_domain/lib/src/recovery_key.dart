@@ -1,5 +1,5 @@
 // The database key and its recovery form (owner, 2026-11-21). The database is
-// encrypted with a random 32-byte key kept in the Windows credential store. The
+// encrypted with a random 32-byte key kept on the counter, protected by Windows. The
 // same key is shown once to the owner as a recovery key, so a backup can be
 // opened on a new machine if the laptop or its Windows account is lost.
 //

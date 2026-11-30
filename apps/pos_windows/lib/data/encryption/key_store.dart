@@ -1,6 +1,7 @@
-// Where the database key is kept. On Windows it is the Windows credential
-// store, so the key stays out of the database file and out of the repository
-// (ADR-0003 point 4). Tests use the in-memory store.
+// Where the database key is kept. On Windows it is a file in the app's data
+// folder, encrypted with Windows DPAPI for the signed-in Windows user, written
+// by `flutter_secure_storage` (ADR-0003 point 13): out of the database file and
+// out of the repository. Tests use the in-memory store.
 import 'dart:typed_data';
 
 import 'package:core_domain/core_domain.dart';
@@ -15,10 +16,9 @@ abstract class KeyStore {
   Future<void> write(Uint8List key);
 }
 
-/// The key in the operating system's credential store (Windows Credential
-/// Manager) through `flutter_secure_storage`. The key is stored as 64 hex
-/// digits. Not exercised by the automated tests (they need a real Windows
-/// session); only the Windows build proves it compiles.
+/// The key through `flutter_secure_storage`, stored as 64 hex digits. The
+/// automated tests do not exercise it; the installer smoke test does on Windows.
+/// Use it inside a ProtectedKeyStore.
 class SecureKeyStore implements KeyStore {
   SecureKeyStore({
     FlutterSecureStorage? storage,

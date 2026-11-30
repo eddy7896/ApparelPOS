@@ -19,48 +19,10 @@ import 'package:drift/native.dart';
 import 'package:sqlite3/common.dart' show CommonDatabase;
 import 'package:sqlite3/sqlite3.dart';
 
+import 'database_errors.dart';
 import 'key_store.dart';
 
-/// The SQLite library in use is not SQLCipher, so nothing would be encrypted.
-final class EncryptionUnavailable implements Exception {
-  @override
-  String toString() =>
-      'EncryptionUnavailable: this build has no SQLCipher, so the database '
-      'cannot be encrypted';
-}
-
-/// A database file exists but its key is not in the key store.
-final class KeyMissing implements Exception {
-  @override
-  String toString() =>
-      'KeyMissing: the database file exists but its key is not in this '
-      'computer\'s credential store. Restore it with the recovery key';
-}
-
-/// The key does not open the database (or the file is not a database at all:
-/// SQLite cannot tell the two apart).
-final class WrongDatabaseKey implements Exception {
-  WrongDatabaseKey([this.detail]);
-
-  final String? detail;
-
-  @override
-  String toString() =>
-      'WrongDatabaseKey: the key does not open this database'
-      '${detail == null ? '' : ' ($detail)'}';
-}
-
-/// The database could not be read for a reason other than the key.
-final class DatabaseUnreadable implements Exception {
-  DatabaseUnreadable([this.detail]);
-
-  final String? detail;
-
-  @override
-  String toString() =>
-      'DatabaseUnreadable: the database could not be read'
-      '${detail == null ? '' : ' ($detail)'}';
-}
+export 'database_errors.dart';
 
 /// SQLite's code and message only. `SqliteException.toString()` also prints the
 /// failing statement, and `PRAGMA key` and `ATTACH ... KEY` hold the key.
@@ -178,7 +140,17 @@ void encryptPlainDatabase(String path, Uint8List key) {
   File(tmp).renameSync(path);
 }
 
-Uint8List _createKey(Random? random) => newDatabaseKey(random);
+/// Makes a new key, saves it and reads it back before anything is encrypted
+/// with it.
+Future<Uint8List> _createAndSaveKey(KeyStore keys, Random? random) async {
+  final key = newDatabaseKey(random);
+  await keys.write(key);
+  final saved = await keys.read();
+  if (saved == null || RecoveryKey.hex(saved) != RecoveryKey.hex(key)) {
+    throw KeyNotSaved();
+  }
+  return key;
+}
 
 /// Opens the encrypted database file, making the key (and the file) on first
 /// launch. Throws [EncryptionUnavailable], [KeyMissing], [WrongDatabaseKey] or
@@ -194,18 +166,14 @@ Future<QueryExecutor> openEncryptedDatabase(
   final exists = file.existsSync() && file.lengthSync() > 0;
   if (exists && isPlainDatabase(file)) {
     // A plain-text database from an earlier development build.
-    if (key == null) {
-      key = _createKey(random);
-      await keys.write(key);
-    }
+    key ??= await _createAndSaveKey(keys, random);
     encryptPlainDatabase(file.path, key);
   } else if (exists) {
     if (key == null) {
       throw KeyMissing();
     }
-  } else if (key == null) {
-    key = _createKey(random);
-    await keys.write(key);
+  } else {
+    key ??= await _createAndSaveKey(keys, random);
   }
   // Check on this isolate that the build is SQLCipher and the key opens the file.
   final context =

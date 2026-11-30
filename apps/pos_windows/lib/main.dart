@@ -34,7 +34,7 @@ Future<void> main() async {
     await _start();
   } on Object catch (error) {
     // Show the problem instead of a blank window.
-    runApp(StartupFailedApp(error: error));
+    runApp(StartupFailedApp(error: error, setAside: setAsideOldData));
     await recordStartup(error);
   }
 }
