@@ -1,7 +1,7 @@
 # Installs Setup silently into a temp folder, checks the files, starts the app
 # twice and requires it to open its encrypted database both times (first launch
 # makes the key and the database; the second proves both survive a restart),
-# checks that a second copy cannot run beside the first,
+# checks that of two copies started together only one stays,
 # then uninstalls it. Run on Windows after build-installer.ps1.
 # Used by CI and by the release workflow. It refuses to run where the app already
 # has data, so it can never touch a shop's database.
@@ -42,13 +42,23 @@ foreach ($launch in 'first', 'second') {
   if (Test-Path $report) { Remove-Item $report -Force }
   $app = Start-Process (Join-Path $dir 'pos_windows.exe') -PassThru
   if ($launch -eq 'first') {
-    # A second copy started at once (a double click) must close by itself.
+    # A second copy started at once (a double click): exactly one must stay.
+    # Either may be the one that stays: whichever takes the lock first.
     $other = Start-Process (Join-Path $dir 'pos_windows.exe') -PassThru
-    if (-not $other.WaitForExit(20000)) {
-      Stop-Process -Id $other.Id, $app.Id -Force
-      throw 'a second copy of the app kept running beside the first'
+    foreach ($i in 1..20) {
+      if ($app.HasExited -or $other.HasExited) { break }
+      Start-Sleep -Seconds 1
     }
-    Write-Host 'second copy: closed by itself.'
+    Start-Sleep -Seconds 3
+    $running = @($app, $other | Where-Object { -not $_.HasExited })
+    Write-Host "two copies started: first running=$(-not $app.HasExited), second running=$(-not $other.HasExited)"
+    if ($running.Count -ne 1) {
+      $running | Stop-Process -Force
+      throw "expected exactly one copy to stay running, found $($running.Count)"
+    }
+    $closed = if ($app.HasExited) { $app } else { $other }
+    if ($closed.ExitCode -ne 0) { throw "the extra copy ended with exit code $($closed.ExitCode)" }
+    $app = $running[0]
   }
   $status = $null
   foreach ($i in 1..60) {
